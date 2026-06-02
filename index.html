@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IA & Derechos de Autor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #05050a;
+    --paper: #0d0d1a;
+    --accent: #e8ff00;
+    --accent2: #ff3c6e;
+    --accent3: #00e5ff;
+    --white: #f0eeea;
+    --muted: #6b6b8a;
+    --border: rgba(232,255,0,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  /* CANVAS */
+  #canvas-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #three-canvas {
+    width: 100%; height: 100%;
+    display: block;
+  }
+
+  /* NOISE overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 80px 5vw;
+  }
+
+  .content-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ─── HERO ─── */
+  #hero {
+    min-height: 100vh;
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 12vw, 11rem);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero-title span {
+    color: var(--accent);
+    display: block;
+  }
+
+  .hero-subtitle {
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    color: var(--muted);
+    max-width: 520px;
+    margin: 2rem auto 3rem;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .scroll-hint {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards, pulse 2s 1.8s infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .scroll-hint::before,
+  .scroll-hint::after {
+    content: '';
+    width: 30px; height: 1px;
+    background: var(--muted);
+    display: inline-block;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 0.5; }
+    50%      { opacity: 1; }
+  }
+
+  /* ─── DEFINITION SECTION ─── */
+  #definition {
+    background: linear-gradient(180deg, transparent 0%, rgba(13,13,26,0.95) 20%, rgba(13,13,26,0.95) 80%, transparent 100%);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6vw;
+    align-items: center;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .section-label::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1;
+    margin-bottom: 1.5rem;
+    color: var(--white);
+  }
+
+  .section-title em {
+    color: var(--accent3);
+    font-style: normal;
+  }
+
+  .body-text {
+    font-size: 0.85rem;
+    line-height: 1.9;
+    color: rgba(240,238,234,0.7);
+    margin-bottom: 1.5rem;
+  }
+
+  .highlight-box {
+    border-left: 2px solid var(--accent);
+    padding: 1.2rem 1.5rem;
+    background: rgba(232,255,0,0.04);
+    margin: 1.5rem 0;
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--white);
+    line-height: 1.6;
+  }
+
+  /* ─── PERCENTAGE METER ─── */
+  #percentage {
+    padding: 120px 5vw;
+    min-height: auto;
+  }
+
+  .meter-section {
+    text-align: center;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .big-question {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 6vw, 5rem);
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .meter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    margin-top: 4rem;
+  }
+
+  .meter-card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .meter-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-4px);
+  }
+
+  .meter-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s ease;
+  }
+
+  .meter-card:hover::before { transform: scaleX(1); }
+
+  .pct-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .pct-label.green { color: #00e676; }
+  .pct-label.yellow { color: var(--accent); }
+  .pct-label.red { color: var(--accent2); }
+
+  .pct-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    color: var(--white);
+  }
+
+  .pct-desc {
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    margin-top: 1.5rem;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 0;
+  }
+
+  .progress-fill.green { background: #00e676; }
+  .progress-fill.yellow { background: var(--accent); }
+  .progress-fill.red { background: var(--accent2); }
+
+  /* ─── CASES ─── */
+  #cases { padding: 100px 5vw; min-height: auto; }
+
+  .cases-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+
+  .case-card {
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 2rem;
+    position: relative;
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .case-card:hover {
+    border-color: var(--accent3);
+    background: rgba(0,229,255,0.03);
+  }
+
+  .case-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    color: rgba(255,255,255,0.06);
+    position: absolute;
+    top: 1rem; right: 1.5rem;
+    line-height: 1;
+  }
+
+  .case-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .case-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    color: var(--accent3);
+  }
+
+  .case-desc {
+    font-size: 0.8rem;
+    line-height: 1.75;
+    color: rgba(240,238,234,0.65);
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid;
+    margin-top: 1rem;
+    border-radius: 2px;
+  }
+
+  .tag.protected { border-color: #00e676; color: #00e676; }
+  .tag.partial   { border-color: var(--accent); color: var(--accent); }
+  .tag.unprotected { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ─── INTERACTIVE QUIZ ─── */
+  #quiz { min-height: auto; padding: 100px 5vw; }
+
+  .quiz-container {
+    max-width: 700px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .quiz-question {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    line-height: 1.4;
+    margin-bottom: 2.5rem;
+    min-height: 80px;
+  }
+
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .quiz-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    line-height: 1.5;
+  }
+
+  .quiz-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .quiz-btn.correct { border-color: #00e676; background: rgba(0,230,118,0.08); color: #00e676; }
+  .quiz-btn.wrong   { border-color: var(--accent2); background: rgba(255,60,110,0.08); color: var(--accent2); }
+
+  .quiz-progress {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .q-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+
+  .q-dot.active { background: var(--accent); }
+  .q-dot.done   { background: #00e676; }
+
+  .quiz-feedback {
+    font-size: 0.8rem;
+    line-height: 1.7;
+    padding: 1.2rem 1.5rem;
+    border-left: 2px solid;
+    text-align: left;
+    margin-bottom: 1.5rem;
+    min-height: 80px;
+    display: none;
+  }
+
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct-fb { border-color: #00e676; color: rgba(240,238,234,0.8); }
+  .quiz-feedback.wrong-fb   { border-color: var(--accent2); color: rgba(240,238,234,0.8); }
+
+  .next-btn {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.9rem 2.5rem;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: none;
+  }
+
+  .next-btn.show { display: inline-block; }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,255,0,0.3); }
+
+  /* ─── CTA ─── */
+  #cta {
+    min-height: 80vh;
+    background: linear-gradient(to bottom, transparent, rgba(13,13,26,0.97));
+    text-align: center;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 7rem);
+    line-height: 0.95;
+  }
+
+  .cta-title .line2 { color: var(--accent); }
+
+  .cta-sub {
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: 480px;
+  }
+
+  .cta-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 1rem 2.5rem;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+
+  .btn-primary:hover::after { transform: translateX(0); }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 1rem 2.5rem;
+    border: 1px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--white); }
+
+  .cart-toast {
+    position: fixed;
+    bottom: 2rem; right: 2rem;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.9rem 1.5rem;
+    z-index: 100;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+  }
+
+  .cart-toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* ─── TIMELINE ─── */
+  #timeline { min-height: auto; padding: 100px 5vw; }
+
+  .timeline-list {
+    position: relative;
+    margin-top: 3rem;
+    padding-left: 2rem;
+  }
+
+  .timeline-list::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+  }
+
+  .tl-item {
+    position: relative;
+    margin-bottom: 2.5rem;
+    padding-left: 2rem;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: opacity 0.6s, transform 0.6s;
+  }
+
+  .tl-item.visible { opacity: 1; transform: translateX(0); }
+
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -2rem;
+    top: 0.5rem;
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .tl-year {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+
+  .tl-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+  }
+
+  .tl-desc {
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .two-col { grid-template-columns: 1fr; }
+    .quiz-options { grid-template-columns: 1fr; }
+    .cta-buttons { flex-direction: column; align-items: center; }
+  }
+
+  /* REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="canvas-container">
+  <canvas id="three-canvas"></canvas>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <p class="hero-eyebrow">// Propiedad Intelectual en la Era Digital</p>
+  <h1 class="hero-title">
+    IA &amp;
+    <span>Derechos<br>de Autor</span>
+  </h1>
+  <p class="hero-subtitle">¿Quién posee la creatividad artificial? Una guía interactiva sobre la propiedad intelectual en la era de la inteligencia artificial.</p>
+  <p class="scroll-hint">Desplaza para explorar</p>
+</section>
+
+<!-- DEFINITION -->
+<section id="definition">
+  <div class="content-wrapper">
+    <div class="two-col">
+      <div class="reveal">
+        <p class="section-label">Fundamentos</p>
+        <h2 class="section-title">¿Qué son los<br><em>derechos</em><br>de autor?</h2>
+        <p class="body-text">Los derechos de autor (copyright) son un conjunto de derechos exclusivos que otorga la ley al creador de una obra original. Históricamente, esto implicaba un <strong>autor humano</strong>: alguien que tomaba decisiones creativas conscientes.</p>
+        <div class="highlight-box">
+          "Una obra protegida por derecho de autor debe ser producida por un ser humano. Las obras generadas exclusivamente por máquinas no cumplen este requisito."
+          <br><small style="font-family: 'Space Mono'; font-size:0.65rem; font-style:normal; color: var(--muted);">— US Copyright Office, 2023</small>
+        </div>
+        <p class="body-text">Con la IA generativa, esta definición enfrenta su mayor desafío: ¿puede una máquina ser "autora"? ¿Qué pasa cuando un humano la dirige?</p>
+      </div>
+      <div class="reveal" style="transition-delay: 0.2s;">
+        <div style="border: 1px solid var(--border); padding: 2rem; background: var(--paper);">
+          <p style="font-size:0.65rem; letter-spacing:0.25em; text-transform:uppercase; color: var(--accent); margin-bottom:1.5rem;">Elementos requeridos</p>
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <div style="display:flex; gap:1rem; align-items:flex-start;">
+              <div style="width:32px; height:32px; background:rgba(232,255,0,0.1); border:1px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0;">✦</div>
+              <div>
+                <p style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Originalidad</p>
+                <p style="font-size:0.75rem; color:var(--muted); line-height:1.6;">La obra debe ser producto de la creatividad mínima del autor.</p>
+              </div>
+            </div>
+            <div style="display:flex; gap:1rem; align-items:flex-start;">
+              <div style="width:32px; height:32px; background:rgba(0,229,255,0.1); border:1px solid var(--accent3); display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0;">◈</div>
+              <div>
+                <p style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Autoría Humana</p>
+                <p style="font-size:0.75rem; color:var(--muted); line-height:1.6;">Debe existir un autor humano identificable detrás de la obra.</p>
+              </div>
+            </div>
+            <div style="display:flex; gap:1rem; align-items:flex-start;">
+              <div style="width:32px; height:32px; background:rgba(255,60,110,0.1); border:1px solid var(--accent2); display:flex; align-items:center; justify-content:center; font-size:0.9rem; flex-shrink:0;">◇</div>
+              <div>
+                <p style="font-size:0.78rem; font-weight:700; margin-bottom:0.3rem;">Expresión Fija</p>
+                <p style="font-size:0.75rem; color:var(--muted); line-height:1.6;">La obra debe estar fijada en un medio tangible o digital.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERCENTAGE -->
+<section id="percentage">
+  <div class="content-wrapper">
+    <div class="meter-section">
+      <p class="section-label" style="justify-content:center;">La gran pregunta</p>
+      <h2 class="big-question reveal">¿CUÁNTA IA<br><span style="color:var(--accent)">INVALIDA</span> EL COPYRIGHT?</h2>
+      <p class="body-text reveal" style="margin-top:1rem; text-align:center; max-width:600px; margin-left:auto; margin-right:auto;">No existe un porcentaje oficial universal, pero los tribunales y oficinas de copyright evalúan la <em style="color:var(--accent)">contribución creativa humana</em> caso por caso.</p>
+      <div class="meter-grid">
+        <div class="meter-card reveal">
+          <div class="pct-label green">100%</div>
+          <p class="pct-title">Humano + IA como herramienta</p>
+          <p class="pct-desc">El autor usa IA como asistente (como Photoshop o spellcheck). Toma todas las decisiones creativas. El copyright pertenece al humano.</p>
+          <div class="progress-bar"><div class="progress-fill green" data-width="100"></div></div>
+          <span class="tag protected">✓ Protegido</span>
+        </div>
+        <div class="meter-card reveal" style="transition-delay:0.1s;">
+          <div class="pct-label yellow">≈50%</div>
+          <p class="pct-title">Colaboración Humano-IA</p>
+          <p class="pct-desc">El humano escribe prompts detallados, selecciona, edita y dirige el output. Zona gris legal. Protección parcial posible para elementos humanos demostrables.</p>
+          <div class="progress-bar"><div class="progress-fill yellow" data-width="50"></div></div>
+          <span class="tag partial">⚠ Zona Gris</span>
+        </div>
+        <div class="meter-card reveal" style="transition-delay:0.2s;">
+          <div class="pct-label red">0%</div>
+          <p class="pct-title">Generado 100% por IA</p>
+          <p class="pct-desc">Solo se ingresó un prompt simple y se usó el output directamente. Sin edición o curación significativa humana. Sin protección de copyright.</p>
+          <div class="progress-bar"><div class="progress-fill red" data-width="95"></div></div>
+          <span class="tag unprotected">✗ Sin protección</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <div class="content-wrapper">
+    <div style="max-width:650px;">
+      <p class="section-label reveal">Precedentes Legales</p>
+      <h2 class="section-title reveal">Casos que<br><em>definieron</em><br>el debate</h2>
+      <div class="timeline-list">
+        <div class="tl-item">
+          <p class="tl-year">2018</p>
+          <p class="tl-title">Nexus 5X — Monkey Selfie Case</p>
+          <p class="tl-desc">Un macaco tomó una foto y PETA demandó en su nombre. El tribunal dictaminó: <strong>solo los humanos pueden tener copyright</strong>. Precedente clave para la IA.</p>
+        </div>
+        <div class="tl-item">
+          <p class="tl-year">2022</p>
+          <p class="tl-title">Thaler vs. USPTO</p>
+          <p class="tl-desc">Stephen Thaler intentó registrar una obra creada por su IA "DABUS" como autora. Rechazado. La ley exige autoría humana.</p>
+        </div>
+        <div class="tl-item">
+          <p class="tl-year">2023</p>
+          <p class="tl-title">Zarya of the Dawn</p>
+          <p class="tl-desc">El US Copyright Office registró parcialmente un cómic con imágenes Midjourney. Solo el texto y la disposición de las imágenes hechos por humanos fueron protegidos. Las imágenes de IA: sin protección.</p>
+        </div>
+        <div class="tl-item">
+          <p class="tl-year">2023–24</p>
+          <p class="tl-title">Getty Images vs. Stability AI</p>
+          <p class="tl-desc">Getty demandó a Stable Diffusion por entrenar con millones de imágenes protegidas. Caso activo que definirá los límites del entrenamiento de IA.</p>
+        </div>
+        <div class="tl-item">
+          <p class="tl-year">2024</p>
+          <p class="tl-title">NY Times vs. OpenAI</p>
+          <p class="tl-desc">El Times alega que ChatGPT reproduce artículos protegidos. Define si el entrenamiento con datos públicos constituye infracción.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CASES -->
+<section id="cases">
+  <div class="content-wrapper">
+    <p class="section-label reveal">Escenarios</p>
+    <h2 class="section-title reveal">¿Tu obra<br><em>está</em><br>protegida?</h2>
+    <div class="cases-grid">
+      <div class="case-card reveal">
+        <span class="case-number">01</span>
+        <div class="case-icon">🎨</div>
+        <p class="case-title">Arte Digital con IA</p>
+        <p class="case-desc">Un artista usa Midjourney para generar bases, luego retoca extensamente en Photoshop añadiendo elementos, corrigiendo y unificando el estilo.</p>
+        <span class="tag partial">⚠ Parcial — Elementos humanos protegidos</span>
+      </div>
+      <div class="case-card reveal" style="transition-delay:0.1s;">
+        <span class="case-number">02</span>
+        <div class="case-icon">📝</div>
+        <p class="case-title">Texto con ChatGPT</p>
+        <p class="case-desc">Un escritor genera un artículo con GPT-4 y lo publica sin editar. No hay aportación creativa humana más allá del prompt.</p>
+        <span class="tag unprotected">✗ Sin protección de copyright</span>
+      </div>
+      <div class="case-card reveal" style="transition-delay:0.2s;">
+        <span class="case-number">03</span>
+        <div class="case-icon">🎵</div>
+        <p class="case-title">Música Asistida por IA</p>
+        <p class="case-desc">Un músico compone la melodía principal, armonías y letra. Usa IA para arreglos e instrumentación. La visión artística es humana.</p>
+        <span class="tag protected">✓ Protegido — Autoría clara</span>
+      </div>
+      <div class="case-card reveal" style="transition-delay:0.3s;">
+        <span class="case-number">04</span>
+        <div class="case-icon">💻</div>
+        <p class="case-title">Código con GitHub Copilot</p>
+        <p class="case-desc">Un desarrollador usa Copilot como asistente, revisa, adapta y estructura la arquitectura. El diseño del sistema es decisión humana.</p>
+        <span class="tag protected">✓ Protegido — Decisiones humanas clave</span>
+      </div>
+      <div class="case-card reveal" style="transition-delay:0.4s;">
+        <span class="case-number">05</span>
+        <div class="case-icon">🖼️</div>
+        <p class="case-title">Prompt simple → Imagen</p>
+        <p class="case-desc">"Un gato en el espacio estilo Van Gogh" → imagen generada → publicada directamente. Mínima intervención creativa humana.</p>
+        <span class="tag unprotected">✗ Sin protección</span>
+      </div>
+      <div class="case-card reveal" style="transition-delay:0.5s;">
+        <span class="case-number">06</span>
+        <div class="case-icon">📚</div>
+        <p class="case-title">Libro ilustrado IA</p>
+        <p class="case-desc">Autor escribe historia original, selecciona y organiza imágenes IA curadas específicamente. La narrativa y selección son creación humana.</p>
+        <span class="tag partial">⚠ Texto protegido / Imágenes en zona gris</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="content-wrapper">
+    <p class="section-label reveal" style="justify-content:center;">Pon a prueba tu conocimiento</p>
+    <h2 class="section-title reveal" style="text-align:center; margin-bottom:3rem;">¿Qué tanto<br><em>sabes?</em></h2>
+    <div class="quiz-container">
+      <div class="quiz-progress" id="quizProgress"></div>
+      <p class="quiz-question" id="quizQuestion"></p>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Siguiente →</button>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <p class="section-label reveal" style="justify-content:center;">¿Listo para protegerte?</p>
+  <h2 class="cta-title reveal">
+    CONOCE<br>
+    <span class="line2">TUS DERECHOS</span>
+  </h2>
+  <p class="cta-sub reveal">La ley evoluciona rápido. Mantente informado sobre los cambios en propiedad intelectual y cómo proteger tu trabajo creativo en la era de la IA.</p>
+  <div class="cta-buttons reveal">
+    <button class="btn-primary" onclick="addToCart()">☆ Descargar Guía Completa</button>
+    <button class="btn-secondary" onclick="sharePage()">↗ Compartir</button>
+  </div>
+</section>
+
+<div class="cart-toast" id="cartToast">✓ Guía añadida — te redirigimos pronto</div>
+
+<script>
+// ═══════════════════════════════════════════
+// THREE.JS SCENE
+// ═══════════════════════════════════════════
+const canvas = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 5);
+
+// Lights
+const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+scene.add(ambient);
+
+const light1 = new THREE.DirectionalLight(0xe8ff00, 2.5);
+light1.position.set(5, 5, 5);
+scene.add(light1);
+
+const light2 = new THREE.PointLight(0xff3c6e, 3, 20);
+light2.position.set(-5, -3, 3);
+scene.add(light2);
+
+const light3 = new THREE.PointLight(0x00e5ff, 2, 15);
+light3.position.set(0, 5, -5);
+scene.add(light3);
+
+// Main object: Abstract "copyright shield" — polyhedra group
+const group = new THREE.Group();
+scene.add(group);
+
+// Core: Icosahedron (brain/complexity)
+const coreGeo = new THREE.IcosahedronGeometry(1.1, 1);
+const coreMat = new THREE.MeshStandardMaterial({
+  color: 0x0d0d2a,
+  emissive: 0x1a1a3a,
+  metalness: 0.9,
+  roughness: 0.2,
+  wireframe: false,
+});
+const core = new THREE.Mesh(coreGeo, coreMat);
+group.add(core);
+
+// Wireframe overlay
+const wireMat = new THREE.MeshBasicMaterial({
+  color: 0xe8ff00,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.15,
+});
+const wire = new THREE.Mesh(coreGeo, wireMat);
+wire.scale.setScalar(1.02);
+group.add(wire);
+
+// Orbiting rings
+const rings = [];
+for (let i = 0; i < 3; i++) {
+  const rGeo = new THREE.TorusGeometry(1.8 + i * 0.4, 0.012, 8, 100);
+  const rMat = new THREE.MeshBasicMaterial({
+    color: [0xe8ff00, 0xff3c6e, 0x00e5ff][i],
+    transparent: true,
+    opacity: 0.4,
+  });
+  const ring = new THREE.Mesh(rGeo, rMat);
+  ring.rotation.x = (Math.PI / 3) * i;
+  ring.rotation.y = (Math.PI / 4) * i;
+  group.add(ring);
+  rings.push(ring);
+}
+
+// Floating particles
+const particleCount = 120;
+const positions = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount; i++) {
+  const r = 3 + Math.random() * 3;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+  positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+  positions[i * 3 + 2] = r * Math.cos(phi);
+}
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+const pMat = new THREE.PointsMaterial({ color: 0xe8ff00, size: 0.03, transparent: true, opacity: 0.6 });
+const particles = new THREE.Points(pGeo, pMat);
+group.add(particles);
+
+// Secondary floating objects
+const floaters = [];
+const floaterGeos = [
+  new THREE.OctahedronGeometry(0.12),
+  new THREE.TetrahedronGeometry(0.1),
+  new THREE.DodecahedronGeometry(0.1),
+];
+for (let i = 0; i < 8; i++) {
+  const geo = floaterGeos[i % 3];
+  const mat = new THREE.MeshStandardMaterial({
+    color: [0xe8ff00, 0xff3c6e, 0x00e5ff][i % 3],
+    metalness: 0.8, roughness: 0.2,
+    transparent: true, opacity: 0.7,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  const r = 2.2 + Math.random() * 1.5;
+  const angle = (i / 8) * Math.PI * 2;
+  mesh.position.set(
+    Math.cos(angle) * r,
+    (Math.random() - 0.5) * 2,
+    Math.sin(angle) * r
+  );
+  mesh.userData = { basePos: mesh.position.clone(), phase: Math.random() * Math.PI * 2, speed: 0.3 + Math.random() * 0.4 };
+  scene.add(mesh);
+  floaters.push(mesh);
+}
+
+// Mouse tracking
+let mouseX = 0, mouseY = 0;
+let targetMouseX = 0, targetMouseY = 0;
+
+document.addEventListener('mousemove', (e) => {
+  targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+  targetMouseY = -(e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+// Scroll tracking
+let scrollProgress = 0;
+const totalScroll = () => document.documentElement.scrollHeight - window.innerHeight;
+
+window.addEventListener('scroll', () => {
+  scrollProgress = window.scrollY / totalScroll();
+});
+
+// Animate
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // Smooth mouse
+  mouseX += (targetMouseX - mouseX) * 0.04;
+  mouseY += (targetMouseY - mouseY) * 0.04;
+
+  // Parallax camera
+  camera.position.x = mouseX * 0.5;
+  camera.position.y = mouseY * 0.3;
+  camera.lookAt(0, 0, 0);
+
+  // Scroll-driven 3D transforms
+  const s = scrollProgress;
+  group.rotation.y = s * Math.PI * 3 + t * 0.1;
+  group.rotation.x = s * Math.PI * 0.8;
+
+  // Scale with scroll (grows then shrinks)
+  const scaleVal = 1 + Math.sin(s * Math.PI) * 0.5;
+  group.scale.setScalar(scaleVal);
+
+  // Z displacement
+  group.position.z = -s * 2;
+  group.position.y = Math.sin(t * 0.4) * 0.1;
+
+  // Core pulse
+  const pulse = 1 + Math.sin(t * 1.5) * 0.03;
+  core.scale.setScalar(pulse);
+  wire.scale.setScalar(pulse * 1.02);
+
+  // Rings
+  rings[0].rotation.z = t * 0.4 + s * 2;
+  rings[1].rotation.x = t * 0.3 + s * 1.5;
+  rings[2].rotation.y = t * 0.5 + s * 3;
+
+  // Floaters
+  floaters.forEach(f => {
+    const bp = f.userData.basePos;
+    f.position.y = bp.y + Math.sin(t * f.userData.speed + f.userData.phase) * 0.3;
+    f.rotation.x = t * 0.5 * f.userData.speed;
+    f.rotation.y = t * 0.7 * f.userData.speed;
+  });
+
+  // Particles slow drift
+  particles.rotation.y = t * 0.05;
+  particles.rotation.x = t * 0.02;
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// Resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ═══════════════════════════════════════════
+// SCROLL REVEAL
+// ═══════════════════════════════════════════
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal, .tl-item').forEach(el => observer.observe(el));
+
+// Progress bars
+const barObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const fill = e.target.querySelector('.progress-fill');
+      if (fill) fill.style.width = fill.dataset.width + '%';
+    }
+  });
+}, { threshold: 0.3 });
+
+document.querySelectorAll('.meter-card').forEach(el => barObserver.observe(el));
+
+// ═══════════════════════════════════════════
+// QUIZ
+// ═══════════════════════════════════════════
+const questions = [
+  {
+    q: "¿Puede una obra generada 100% por IA sin intervención humana tener protección de copyright en EE.UU.?",
+    options: ["Sí, si el output es suficientemente original", "No, el copyright requiere autoría humana", "Depende del modelo de IA usado", "Solo si se registra formalmente"],
+    correct: 1,
+    feedback: "Correcto. El US Copyright Office ha establecido consistentemente que las obras generadas exclusivamente por IA no califican para protección de copyright, ya que la ley exige un autor humano con contribución creativa."
+  },
+  {
+    q: "Un diseñador usa Midjourney para generar una imagen base y luego la modifica extensamente en Illustrator. ¿Qué está protegido?",
+    options: ["Nada, porque se usó IA en algún punto", "Todo, porque el resultado final es único", "Solo las modificaciones y adiciones humanas demostrables", "La imagen original de Midjourney únicamente"],
+    correct: 2,
+    feedback: "Así es. El Copyright Office protege los elementos donde el humano realizó contribuciones creativas originales. La porción generada por IA no recibe protección, pero las modificaciones y adiciones humanas sí."
+  },
+  {
+    q: "¿Qué precedente legal estableció que solo los humanos pueden tener copyright?",
+    options: ["Getty Images vs Stability AI (2023)", "El caso del 'Monkey Selfie' (2018)", "Thaler vs. Register of Copyrights (2022)", "New York Times vs OpenAI (2024)"],
+    correct: 1,
+    feedback: "El caso del 'Monkey Selfie' fue clave: el tribunal dictaminó que los animales no pueden poseer copyright, estableciendo el precedente de que solo los seres humanos pueden ser titulares. Este principio se aplica directamente a los outputs de IA."
+  },
+  {
+    q: "Escribes un prompt de 200 palabras muy detallado para generar una imagen con DALL-E. ¿Tienes copyright sobre la imagen resultante?",
+    options: ["Sí, porque el prompt fue creativo y detallado", "Sí, porque tú eres el 'director' de la obra", "No necesariamente — el prompt no equivale a autoría de la imagen", "Depende del país donde vivas"],
+    correct: 2,
+    feedback: "Un prompt, aunque sea elaborado, no otorga automáticamente copyright sobre el output. El Copyright Office analiza si el humano ejerció control creativo suficiente sobre la expresión final. El proceso de selección y curaría pueden ayudar, pero el prompt por sí solo no es suficiente."
+  },
+  {
+    q: "¿Qué sucedió con el cómic 'Zarya of the Dawn' en 2023?",
+    options: ["Fue completamente rechazado por el Copyright Office", "Recibió protección total incluyendo imágenes de IA", "Solo el texto y disposición fueron protegidos; las imágenes de IA no", "El caso está pendiente de resolución"],
+    correct: 2,
+    feedback: "El Copyright Office otorgó protección parcial: el texto escrito por Kristina Kashtanova y la selección/disposición creativa de las imágenes fueron protegidos. Las imágenes generadas por Midjourney no recibieron protección al no ser expresión de autoría humana."
+  }
+];
+
+let currentQ = 0, score = 0, answered = false;
+
+function initQuiz() {
+  const progress = document.getElementById('quizProgress');
+  progress.innerHTML = questions.map((_, i) =>
+    `<div class="q-dot" id="dot-${i}"></div>`
+  ).join('');
+  document.getElementById('dot-0').classList.add('active');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('quizQuestion').textContent = q.q;
+  document.getElementById('quizOptions').innerHTML = q.options.map((opt, i) =>
+    `<button class="quiz-btn" onclick="answer(${i})">${opt}</button>`
+  ).join('');
+  document.getElementById('quizFeedback').classList.remove('show', 'correct-fb', 'wrong-fb');
+  document.getElementById('nextBtn').classList.remove('show');
+  answered = false;
+}
+
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.quiz-btn');
+  const fb = document.getElementById('quizFeedback');
+
+  btns.forEach((btn, i) => {
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === idx && i !== q.correct) btn.classList.add('wrong');
+    btn.style.pointerEvents = 'none';
+  });
+
+  if (idx === q.correct) {
+    score++;
+    fb.textContent = '✓ ' + q.feedback;
+    fb.className = 'quiz-feedback show correct-fb';
+    document.getElementById(`dot-${currentQ}`).classList.add('done');
+  } else {
+    fb.textContent = '✗ ' + q.feedback;
+    fb.className = 'quiz-feedback show wrong-fb';
+  }
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.classList.add('show');
+  if (currentQ === questions.length - 1) nextBtn.textContent = `Ver resultado (${score + (idx===q.correct?1:0)}/${questions.length}) →`;
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    const pct = Math.round((score / questions.length) * 100);
+    document.getElementById('quizQuestion').innerHTML =
+      `<span style="font-family:'Bebas Neue'; font-size:3rem; color:var(--accent);">${pct}%</span><br>${score}/${questions.length} correctas.<br><span style="font-size:1rem;">${pct >= 80 ? '¡Excelente dominio del tema!' : pct >= 60 ? 'Buen conocimiento, sigue aprendiendo.' : 'Relee las secciones anteriores.'}</span>`;
+    document.getElementById('quizOptions').innerHTML = `<button class="quiz-btn" style="grid-column:1/-1; text-align:center;" onclick="currentQ=0;score=0;initQuiz()">↺ Reintentar</button>`;
+    document.getElementById('quizFeedback').classList.remove('show');
+    document.getElementById('nextBtn').classList.remove('show');
+    return;
+  }
+  document.getElementById(`dot-${currentQ}`).classList.add('active');
+  renderQuestion();
+}
+
+initQuiz();
+
+// CTA
+function addToCart() {
+  const toast = document.getElementById('cartToast');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function sharePage() {
+  if (navigator.share) {
+    navigator.share({ title: 'IA & Derechos de Autor', url: window.location.href });
+  } else {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+      const toast = document.getElementById('cartToast');
+      toast.textContent = '✓ URL copiada al portapapeles';
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); toast.textContent = '✓ Guía añadida — te redirigimos pronto'; }, 2500);
+    });
+  }
+}
+</script>
+</body>
+</html>
